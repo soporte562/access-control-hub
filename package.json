@@ -1,0 +1,16 @@
+{
+  "name": "access-control-hub",
+  "version": "1.0.0",
+  "description": "ACCESS CONTROL HUB — Plataforma de control de accesos y reloj checador empresarial",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "setup": "node --disable-warning=ExperimentalWarning scripts/setup.js",
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js"
+  },
+  "license": "UNLICENSED"
+}

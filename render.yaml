@@ -1,0 +1,30 @@
+# Configuración automática para Render (New > Blueprint). No requiere cambios.
+services:
+  - type: web
+    name: access-control-hub
+    runtime: node
+    plan: starter
+    buildCommand: echo "Sin dependencias que instalar"
+    startCommand: node --disable-warning=ExperimentalWarning src/server.js
+    healthCheckPath: /api/time
+    disk:
+      name: datos
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/ach.db
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+      - key: BACKUP_DIR
+        value: /var/data/backups
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: TZ_DEFAULT
+        value: America/Mexico_City
