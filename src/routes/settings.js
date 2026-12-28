@@ -226,7 +226,7 @@ route('POST', '/api/devices/:id/rotate-key', { perm: 'devices.manage' }, (ctx) =
 // ---------- Respaldos ----------
 route('GET', '/api/backups', { perm: 'backups.manage' }, () => {
   fs.mkdirSync(config.backupDir, { recursive: true });
-  return { backups: fs.readdirSync(config.backupDir).filter((f) => f.endsWith('.db')).sort().reverse().map((f) => ({ name: f, size: fs.statSync(path.join(config.backupDir, f)).size })) };
+  return { cloud: require('../lib/cloudsync').status(), backups: fs.readdirSync(config.backupDir).filter((f) => f.endsWith('.db')).sort().reverse().map((f) => ({ name: f, size: fs.statSync(path.join(config.backupDir, f)).size })) };
 });
 route('POST', '/api/backups', { perm: 'backups.manage' }, (ctx) => {
   const name = require('../../scripts/backup').createBackup();

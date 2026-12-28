@@ -121,10 +121,9 @@ route('GET', '/api/files/:name', {}, (ctx) => {
     const own = ctx.user.employee_id && db.one('SELECT 1 FROM employees WHERE id=? AND photo=?', ctx.user.employee_id, name);
     if (!own) throw H.forbidden();
   }
-  const p = path.join(config.uploadsDir, name);
-  if (!fs.existsSync(p)) throw H.notFound();
-  const ext = path.extname(name).slice(1);
-  H.file(ctx.res, fs.readFileSync(p), ext === 'jpg' ? 'image/jpeg' : 'image/' + ext);
+  const img = H.readImage(name);
+  if (!img) throw H.notFound();
+  H.file(ctx.res, img.data, img.mime);
 });
 
 module.exports = { publicUser };

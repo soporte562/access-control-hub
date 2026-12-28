@@ -6,7 +6,7 @@
   "type": "commonjs",
   "engines": { "node": ">=22.5.0" },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "start": "node --experimental-sqlite --disable-warning=ExperimentalWarning src/server.js",
     "setup": "node --disable-warning=ExperimentalWarning scripts/setup.js",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
     "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",

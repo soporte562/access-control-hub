@@ -125,11 +125,19 @@ function saveImage(dataUrl, prefix) {
   const sig = buf.subarray(0, 12);
   const ok = (sig[0] === 0x89 && sig[1] === 0x50) || (sig[0] === 0xff && sig[1] === 0xd8) || (sig.toString('ascii', 0, 4) === 'RIFF' && sig.toString('ascii', 8, 12) === 'WEBP');
   if (!ok) throw bad('El archivo no es una imagen válida');
-  fs.mkdirSync(config.uploadsDir, { recursive: true });
   const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
   const name = `${prefix}-${crypto.randomBytes(12).toString('hex')}.${ext}`;
-  fs.writeFileSync(path.join(config.uploadsDir, name), buf, { mode: 0o600 });
+  require('./db').run('INSERT INTO files(name,mime,data) VALUES (?,?,?)', name, 'image/' + m[1], buf);
   return name;
 }
+// Lee una fotografía (base de datos; archivos antiguos en disco como respaldo)
+function readImage(name) {
+  const r = require('./db').one('SELECT mime, data FROM files WHERE name=?', name);
+  if (r) return { mime: r.mime, data: Buffer.from(r.data) };
+  const p = path.join(config.uploadsDir, path.basename(name));
+  if (!fs.existsSync(p)) return null;
+  const ext = path.extname(name).slice(1);
+  return { mime: ext === 'jpg' ? 'image/jpeg' : 'image/' + ext, data: fs.readFileSync(p) };
+}
 
-module.exports = { HttpError, bad, forbidden, notFound, route, match, routes, readBody, parseCookies, clientIp, json, file, serveStatic, rateLimit, str, int, oneOf, EMAIL, CURP, saveImage, SEC_HEADERS };
+module.exports = { HttpError, bad, forbidden, notFound, route, match, routes, readBody, parseCookies, clientIp, json, file, serveStatic, rateLimit, str, int, oneOf, EMAIL, CURP, saveImage, readImage, SEC_HEADERS };

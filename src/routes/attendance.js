@@ -133,10 +133,8 @@ route('POST', '/api/attendance/punch', { perm: 'attendance.punch_self' }, (ctx) 
 // ---------- API para dispositivos (kioscos, lectores, controladores) ----------
 function photoData(name) {
   if (!name) return null;
-  const p = path.join(config.uploadsDir, name);
-  if (!fs.existsSync(p)) return null;
-  const ext = path.extname(name).slice(1);
-  return `data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${fs.readFileSync(p).toString('base64')}`;
+  const img = H.readImage(name);
+  return img ? `data:${img.mime};base64,${img.data.toString('base64')}` : null;
 }
 function deviceIdentify(ctx) {
   const b = ctx.body;

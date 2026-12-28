@@ -364,6 +364,14 @@ BEGIN SELECT RAISE(ABORT, 'La bitácora de auditoría es inmutable'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'La bitácora de auditoría es inmutable'); END;
 
+-- Fotografías (se guardan en la base para que viajen con los respaldos)
+CREATE TABLE IF NOT EXISTS files (
+  name       TEXT PRIMARY KEY,
+  mime       TEXT NOT NULL,
+  data       BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 CREATE TABLE IF NOT EXISTS rate_limits (
   bucket     TEXT PRIMARY KEY,
   count      INTEGER NOT NULL,

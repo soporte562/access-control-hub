@@ -1,52 +1,70 @@
-# Instalar ACCESS CONTROL HUB en internet (paso a paso)
+# Instalar ACCESS CONTROL HUB en internet GRATIS (paso a paso)
 
-Al terminar tendrá una dirección como `https://access-control-hub-xxxx.onrender.com` que se abre desde Google en cualquier computadora, tableta o celular, sin cuenta de Claude. No necesita escribir comandos.
+Al terminar tendrá una dirección como `https://access-control-hub-xxxx.onrender.com` que se abre desde Google en cualquier computadora, tableta o celular, sin cuenta de Claude y **sin pagar**. No necesita escribir comandos.
 
-**Costo aproximado:** 7 USD al mes (servidor) + 0.25 USD al mes (1 GB para guardar los datos). Se cobra a una tarjeta.
+Usará tres servicios gratuitos:
+- **GitHub**: guarda los archivos del sistema.
+- **Supabase**: guarda sus datos (empleados, asistencias, etc.).
+- **Render**: mantiene el sistema funcionando en internet.
+
+> Plan gratuito: si nadie usa el sistema durante 15 minutos, Render lo "duerme". La siguiente persona que lo abra esperará **alrededor de un minuto** mientras despierta. Sus datos no se pierden.
 
 ---
 
-## Parte 1. Subir el sistema a GitHub (10 minutos)
+## Parte 1. GitHub (10 minutos)
 
-GitHub es un sitio gratuito donde se guardan los archivos del sistema.
+1. Descomprima `access-control-hub.zip` (clic derecho › **Extraer todo**). Quedará una carpeta **access-control-hub**.
+2. Entre a **github.com** › **Sign up** y cree su cuenta gratuita.
+3. Presione **+** (arriba a la derecha) › **New repository**.
+4. Nombre: `access-control-hub`. Marque **Private**. Presione **Create repository**.
+5. Haga clic en el enlace **uploading an existing file**.
+6. Abra la carpeta **access-control-hub** en su computadora, seleccione **todo lo que hay adentro** (Ctrl + A) y arrástrelo a la página.
+7. Cuando termine de cargar, presione **Commit changes**.
 
-1. Descomprima `access-control-hub.zip` (clic derecho › **Extraer todo**). Quedará una carpeta llamada **access-control-hub**.
-2. Entre a **github.com** y presione **Sign up**. Cree su cuenta gratuita con su correo.
-3. Ya dentro, presione el botón **+** (arriba a la derecha) › **New repository**.
-4. En **Repository name** escriba `access-control-hub`. Marque **Private**. Presione **Create repository**.
-5. En la página que aparece, haga clic en el enlace **uploading an existing file**.
-6. Abra la carpeta **access-control-hub** en su computadora y **seleccione todo lo que hay adentro** (Ctrl + A). Arrástrelo a la página de GitHub.
-   - Debe ver subir carpetas como `src`, `public`, `db` y archivos como `package.json` y `render.yaml`.
-7. Espere a que termine de cargar y presione el botón verde **Commit changes**.
+## Parte 2. Supabase (5 minutos)
 
-## Parte 2. Publicarlo con Render (10 minutos)
+1. Entre a **supabase.com** › **Start your project** y entre con su cuenta de GitHub.
+2. Presione **New project**. Escriba un nombre (por ejemplo `access-control-hub`), invente una contraseña de base de datos (no la usará) y elija la región más cercana. Presione **Create new project** y espere 1–2 minutos.
+3. En el menú de la izquierda vaya a **Project Settings** (engrane) › **API Keys** (o **API**).
+4. Copie y guarde en el Bloc de notas dos datos:
+   - **Project URL** (algo como `https://abcdefgh.supabase.co`; también aparece en **Project Settings › Data API**).
+   - La **clave secreta**: en la pestaña de claves, la **Secret key** (`sb_secret_…`) o, si su panel muestra claves "legacy", la **service_role**. Presione **Reveal** y cópiela.
 
-Render es el servicio que mantiene el sistema encendido en internet.
+   ⚠️ No comparta esta clave con nadie.
 
-1. Entre a **render.com** y presione **Get Started**. Elija **GitHub** para entrar con la cuenta que acaba de crear y acepte los permisos.
-2. En el panel de Render presione **New +** › **Blueprint**.
-3. Elija su repositorio **access-control-hub** (si no aparece, presione **Configure account** y dé acceso a ese repositorio).
-4. Render leerá la configuración sola. Presione **Apply** (o **Deploy Blueprint**).
-5. Agregue su tarjeta cuando se lo pida.
-6. Espere de 3 a 5 minutos. Cuando el servicio diga **Live** (en verde), haga clic en su dirección: `https://access-control-hub-xxxx.onrender.com`.
+## Parte 3. Render (10 minutos)
 
-## Parte 3. Primer ingreso (2 minutos)
+1. Entre a **render.com** › **Get Started** y entre con su cuenta de GitHub.
+2. Presione **New +** › **Blueprint** y elija su repositorio **access-control-hub** (si no aparece, presione **Configure account** y dé acceso a ese repositorio).
+3. Render le pedirá dos datos:
+   - **SUPABASE_URL** → pegue la *Project URL*.
+   - **SUPABASE_SERVICE_KEY** → pegue la *clave secreta*.
+4. Presione **Apply** (o **Deploy Blueprint**). Use el plan **Free**; no necesita tarjeta.
+5. Espere de 3 a 5 minutos hasta que diga **Live** (en verde) y abra su dirección `https://access-control-hub-xxxx.onrender.com`.
 
-1. Abra la dirección. Aparecerá la pantalla **Primer uso**.
-2. Escriba el nombre de su empresa, su nombre, su correo y una contraseña. Presione **Crear y entrar**. **Hágalo en cuanto el sitio esté listo**: esta pantalla solo aparece una vez y la primera persona que la llene será el superadministrador.
-3. ¡Listo! Ya está dentro del sistema completo.
+## Parte 4. Primer ingreso (2 minutos)
+
+1. Aparecerá la pantalla **Primer uso**. Escriba su empresa, su nombre, su correo y una contraseña, y presione **Crear y entrar**.
+2. **Hágalo en cuanto el sitio esté listo**: esta pantalla aparece una sola vez y quien la llene primero será el superadministrador.
 
 ## Direcciones para su personal
 
 | Quién | Dirección |
 |---|---|
 | Usted y su equipo | `https://SU-DIRECCION.onrender.com` |
-| Kiosco checador (tableta de recepción) | `https://SU-DIRECCION.onrender.com/kiosco` |
+| Kiosco checador | `https://SU-DIRECCION.onrender.com/kiosco` |
 
 Para el kiosco: en **Configuración › Dispositivos** registre un dispositivo tipo *Kiosco checador*, marque *Autorizado como reloj checador*, copie la llave y péguela la primera vez que abra `/kiosco` en la tableta.
 
+## Cómo se protegen sus datos
+
+- Cada cambio se copia a Supabase en menos de 20 segundos, y al "dormirse" se guarda lo último.
+- En **Configuración › Respaldos** verá "Respaldo continuo en Supabase activo" y la hora de la última copia.
+- Si Supabase no respondiera al despertar, el sistema **no arranca** en lugar de empezar vacío, para no perder información.
+- Supabase gratuito pausa los proyectos con poca actividad durante una semana. El sistema hace una consulta cada 6 horas para evitarlo, pero si llegara a pausarse, Supabase le avisa por correo: entre a supabase.com, abra el proyecto y presione **Restore project**. Sus datos se conservan; mientras tanto el sistema no arranca, para protegerlos.
+
 ## Si algo sale mal
 
-- **El servicio no dice Live:** en Render abra el servicio › **Logs** y mande una captura.
-- **No aparece "Primer uso":** ya alguien creó el superadministrador. Si no fue usted, en Render borre el servicio y vuelva a hacer la Parte 2.
-- **Respaldos:** dentro del sistema, en **Configuración › Respaldos**, descargue una copia de vez en cuando.
+- **No dice Live:** en Render abra el servicio › **Logs** y mande una captura.
+- **Error de Supabase en los Logs:** revise que copió bien la URL y la clave secreta en Render › su servicio › **Environment**.
+- **No aparece "Primer uso":** alguien ya lo llenó. Si no fue usted, avíseme.

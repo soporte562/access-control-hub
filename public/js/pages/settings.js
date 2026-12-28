@@ -205,8 +205,9 @@ export default async function ({ el, can, canAny, catalog, user }) {
       });
     },
     async respaldos() {
-      const { backups } = await api('/api/backups');
+      const { backups, cloud } = await api('/api/backups');
       body.innerHTML = `<div class="card"><div class="card-head"><div><h2>Respaldos de la base de datos</h2><p>Copias consistentes en caliente. Se conservan los últimos 30.</p></div><button class="btn primary" id="nb">${icon('database')}Crear respaldo ahora</button></div><div id="bt"></div></div>
+        ${cloud?.enabled ? `<div class="alert ${cloud.lastError ? 'bad' : 'good'}" style="margin-top:16px">${icon('database')}<span>Respaldo continuo en Supabase activo. ${cloud.lastError ? 'Último error: ' + esc(cloud.lastError) : cloud.lastOk ? 'Última copia: ' + fmtDateTime(cloud.lastOk) : 'Sin cambios pendientes.'}</span></div>` : ''}
         <div class="alert warn" style="margin-top:16px">${icon('key')}<span>Guarde la variable <span class="mono">APP_ENCRYPTION_KEY</span> por separado y en un lugar seguro: sin ella, los datos cifrados de un respaldo no se pueden recuperar.</span></div>`;
       dataTable(body.querySelector('#bt'), { rows: backups, empty: 'Aún no hay respaldos', columns: [{ key: 'name', label: 'Archivo', render: (b) => `<span class="mono">${esc(b.name)}</span>` }, { key: 'size', label: 'Tamaño', render: (b) => `${(b.size / 1024 / 1024).toFixed(2)} MB` }, { key: 'x', label: '', sortable: false, render: (b) => `<button class="btn sm" data-dl="${esc(b.name)}">${icon('download')}Descargar</button>` }] });
       body.querySelector('#nb').onclick = async (ev) => { try { await busy(ev.currentTarget, () => post('/api/backups')); toast('Respaldo creado', 'good'); views.respaldos(); } catch (e) { errToast(e); } };

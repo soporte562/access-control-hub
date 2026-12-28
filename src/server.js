@@ -88,7 +88,9 @@ async function handle(req, res) {
   }
 }
 
-function start({ port = config.port, host = config.host, dbFile } = {}) {
+async function start({ port = config.port, host = config.host, dbFile } = {}) {
+  const cloud = require('./lib/cloudsync');
+  await cloud.restore(dbFile || config.dbPath);
   db.open(dbFile);
   sec.masterKey();
   perms.load(db.get());
@@ -99,13 +101,15 @@ function start({ port = config.port, host = config.host, dbFile } = {}) {
   return new Promise((resolve) => server.listen(port, host, () => {
     try { att.closePendingDays(); } catch (e) { console.error('[cierre]', e.message); }
     jobs.start();
-    server.on('close', () => jobs.stop());
+    cloud.start();
+    server.on('close', () => { jobs.stop(); cloud.stop(); });
     resolve(server);
   }));
 }
 
 if (require.main === module) {
-  start().then((s) => {
+  start().catch((e) => { console.error('[inicio]', e.message); process.exit(1); }).then((s) => {
+    if (!s) return;
     const a = s.address();
     console.log(`ACCESS CONTROL HUB escuchando en http://${a.address === '0.0.0.0' ? 'localhost' : a.address}:${a.port}`);
     if (!db.one('SELECT 1 FROM users LIMIT 1')) console.log('No hay usuarios. Ejecute "npm run setup" para crear el superadministrador.');
