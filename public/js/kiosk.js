@@ -3,7 +3,7 @@ import { esc, icon, initials } from './ui.js';
 
 const KEY = 'ach-device-key';
 const root = document.getElementById('k');
-const KINDS = [['entrada', 'login', 'Entrada'], ['salida', 'logout', 'Salida'], ['salida_comida', 'coffee', 'Salida a comer'], ['regreso_comida', 'coffee', 'Regreso de comida'], ['inicio_turno', 'zap', 'Inicio de turno'], ['fin_turno', 'zap', 'Fin de turno']];
+const KINDS = [['entrada', 'login', 'Entrada'], ['salida', 'logout', 'Salida'], ['salida_comida', 'coffee', 'Salida a comer'], ['regreso_comida', 'coffee', 'Regreso de comida']];
 const STATE = { fuera: 'Fuera de jornada', dentro: 'En jornada', comida: 'En comida' };
 let device = null, offset = 0, tz = 'America/Mexico_City', resetTimer = null, pending = null;
 

@@ -188,7 +188,7 @@ route('PUT', '/api/roles/:role', { perm: 'roles.manage' }, (ctx) => {
 
 // ---------- Dispositivos ----------
 route('GET', '/api/devices', { perm: ['devices.manage', 'settings.view'] }, () => ({
-  devices: db.all('SELECT d.id, d.name, d.kind, d.zone_id, z.name zone, d.direction, d.allow_attendance, d.key_prefix, d.vendor, d.model, d.ip_address, d.status, d.last_seen_at, d.created_at FROM devices d LEFT JOIN zones z ON z.id=d.zone_id ORDER BY d.kind, d.name'),
+  devices: db.all('SELECT d.id, d.name, d.kind, d.zone_id, z.name zone, d.direction, d.allow_attendance, d.key_prefix, d.vendor, d.model, d.ip_address, d.status, d.last_seen_at, d.created_at FROM devices d LEFT JOIN zones z ON z.id=d.zone_id WHERE d.deleted_at IS NULL ORDER BY d.kind, d.name'),
 }));
 function deviceBody(b) {
   return {
@@ -221,6 +221,18 @@ route('POST', '/api/devices/:id/rotate-key', { perm: 'devices.manage' }, (ctx) =
   db.run('UPDATE devices SET key_hash=?, key_prefix=? WHERE id=?', sec.sha256(key), key.slice(0, 9), d.id);
   audit.log({ user: ctx.user, action: 'dispositivo.rotar_llave', entity: 'devices', entityId: d.id, ip: ctx.ip });
   return { key };
+});
+
+route('DELETE', '/api/devices/:id', { perm: 'devices.manage' }, (ctx) => {
+  const d = db.one('SELECT * FROM devices WHERE id=? AND deleted_at IS NULL', Number(ctx.params.id)); if (!d) throw H.notFound();
+  if (d.kind === 'web') throw H.bad('El dispositivo "Portal web" es del sistema y no se puede eliminar');
+  const used = db.one('SELECT (SELECT COUNT(*) FROM attendance_records WHERE device_id=?) + (SELECT COUNT(*) FROM access_events WHERE device_id=?) n', d.id, d.id).n;
+  if (used) {
+    // Tiene registros históricos (inmutables): se desactiva, se revoca su llave y se oculta de la lista
+    db.run("UPDATE devices SET deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), status='inactivo', allow_attendance=0, key_hash=NULL, key_prefix=NULL WHERE id=?", d.id);
+  } else db.run('DELETE FROM devices WHERE id=?', d.id);
+  audit.log({ user: ctx.user, action: 'dispositivo.eliminar', entity: 'devices', entityId: d.id, changes: { name: d.name, kind: d.kind, historial: used }, ip: ctx.ip });
+  return { ok: true };
 });
 
 // ---------- Respaldos ----------

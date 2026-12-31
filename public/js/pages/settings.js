@@ -171,11 +171,15 @@ export default async function ({ el, can, canAny, catalog, user }) {
           <div class="field"><label>Dirección IP</label><input class="input mono" name="ip_address" value="${esc(d.ip_address || '')}"></div>
           <div class="field"><label>Estado</label><select class="input" name="status"><option value="activo" ${d.status === 'activo' ? 'selected' : ''}>Activo</option><option value="inactivo" ${d.status === 'inactivo' ? 'selected' : ''}>Inactivo</option></select></div>
           <div class="field full"><label class="check"><input type="checkbox" name="allow_attendance" ${d.allow_attendance ? 'checked' : ''}> Autorizado como reloj checador (registra asistencia)</label></div></form>`,
-        foot: `${isNew ? '' : `<button class="btn" id="rot">${icon('key')}Rotar llave</button>`}<span style="flex:1"></span><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>` });
+        foot: `${isNew ? '' : `<button class="btn danger" id="deldev">${icon('trash')}Eliminar</button><button class="btn" id="rot">${icon('key')}Rotar llave</button>`}<span style="flex:1"></span><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>` });
         m.$('#ok').onclick = async () => {
           const f = m.$('#f'); const data = { ...Object.fromEntries(new FormData(f)), allow_attendance: f.allow_attendance.checked };
           try { const r = await (isNew ? post('/api/devices', data) : put(`/api/devices/${d.id}`, data)); m.close(); if (r.key) showSecret('Llave del dispositivo', 'Configure esta llave en el dispositivo (o péguela en la pantalla de configuración del kiosco). Por seguridad no se volverá a mostrar:', r.key); else toast('Dispositivo actualizado', 'good'); views.dispositivos(); } catch (e) { errToast(e); }
         };
+        m.$('#deldev')?.addEventListener('click', async () => {
+          if (!(await confirmDialog({ title: 'Eliminar dispositivo', message: `Se eliminará <b>${esc(d.name)}</b> y su llave dejará de funcionar de inmediato. Los registros de asistencia que ya hizo se conservan.`, danger: true, confirmText: 'Eliminar' }))) return;
+          try { await api(`/api/devices/${d.id}`, { method: 'DELETE' }); m.close(); toast('Dispositivo eliminado', 'good'); views.dispositivos(); } catch (e) { errToast(e); }
+        });
         m.$('#rot')?.addEventListener('click', async () => {
           if (!(await confirmDialog({ title: 'Rotar llave', message: 'La llave actual dejará de funcionar de inmediato.', danger: true, confirmText: 'Rotar' }))) return;
           try { const r = await post(`/api/devices/${d.id}/rotate-key`); m.close(); showSecret('Nueva llave', 'Actualice el dispositivo con esta llave:', r.key); views.dispositivos(); } catch (e) { errToast(e); }

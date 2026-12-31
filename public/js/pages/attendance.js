@@ -1,7 +1,8 @@
 import { api, post, qs, download } from '../api.js';
 import { esc, icon, toast, errToast, busy, badge, label, hm, fmtDate, dataTable, modal, options, person, debounce, todayLocal, addDays } from '../ui.js';
 
-const KINDS = ['entrada', 'salida', 'salida_comida', 'regreso_comida', 'inicio_turno', 'fin_turno'];
+const KINDS = ['entrada', 'salida', 'salida_comida', 'regreso_comida'];
+const ALL_KINDS = [...KINDS, 'inicio_turno', 'fin_turno']; // los antiguos se conservan para filtrar el historial
 
 export default async function ({ el, can, catalog, onRealtime }) {
   const cat = await catalog();
@@ -81,7 +82,7 @@ export default async function ({ el, can, catalog, onRealtime }) {
       <label class="subtle">Desde</label><input class="input" type="date" id="from" value="${addDays(todayLocal(), -6)}">
       <label class="subtle">Hasta</label><input class="input" type="date" id="to" value="${todayLocal()}">
       <select class="input" id="emp">${options(cat.employees || [], '', { empty: 'Todos los empleados', text: (e) => `${e.name} (${e.emp_no})` })}</select>
-      <select class="input" id="kind"><option value="">Todos los movimientos</option>${KINDS.map((k) => `<option value="${k}">${label(k)}</option>`).join('')}</select>
+      <select class="input" id="kind"><option value="">Todos los movimientos</option>${ALL_KINDS.map((k) => `<option value="${k}">${label(k)}</option>`).join('')}</select>
       <select class="input" id="method"><option value="">Todos los métodos</option>${['qr', 'nip', 'rfid', 'web', 'biometrico', 'manual'].map((k) => `<option value="${k}">${label(k)}</option>`).join('')}</select>
     </div><div id="tbl"></div></div>`;
     let table;

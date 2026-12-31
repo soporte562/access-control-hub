@@ -57,7 +57,7 @@ route('POST', '/api/access/check', { perm: ['access.view', 'credentials.view'] }
 // ---------- Zonas ----------
 route('GET', '/api/zones', { perm: ['access.view', 'access.manage', 'visitors.view', 'employees.view'] }, () => ({
   zones: db.all(`SELECT z.*, (SELECT COUNT(*) FROM zone_permissions p WHERE p.zone_id=z.id) permissions,
-    (SELECT COUNT(*) FROM devices d WHERE d.zone_id=z.id) devices FROM zones z ORDER BY z.is_perimeter DESC, z.name`),
+    (SELECT COUNT(*) FROM devices d WHERE d.zone_id=z.id AND d.deleted_at IS NULL) devices FROM zones z ORDER BY z.is_perimeter DESC, z.name`),
 }));
 function zoneBody(b) {
   return {

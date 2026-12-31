@@ -6,6 +6,12 @@ const config = require('./config');
 
 let db;
 
+// Migraciones para bases creadas con versiones anteriores
+function migrate(d) {
+  const cols = (t) => d.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+  if (!cols('devices').includes('deleted_at')) d.exec('ALTER TABLE devices ADD COLUMN deleted_at TEXT');
+}
+
 function open(file = config.dbPath) {
   if (db) return db;
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -13,6 +19,7 @@ function open(file = config.dbPath) {
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   const schema = fs.readFileSync(path.join(config.root, 'db', 'schema.sql'), 'utf8');
   db.exec(schema);
+  migrate(db);
   require('./bootstrap').ensureDefaults(db);
   return db;
 }
@@ -40,4 +47,4 @@ function setSetting(key, value) {
   run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', key, JSON.stringify(value));
 }
 
-module.exports = { open, get, close, all, one, run, tx, setting, setSetting };
+module.exports = { migrate, open, get, close, all, one, run, tx, setting, setSetting };

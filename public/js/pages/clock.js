@@ -3,7 +3,7 @@ import { esc, icon, toast, errToast, busy, badge, label, hm, fmtDate, getTZ, dat
 import { serverNow } from '../app.js';
 import { qrSVG } from '../qr.js';
 
-const KINDS = [['entrada', 'login', 'primary'], ['salida', 'logout', ''], ['salida_comida', 'coffee', ''], ['regreso_comida', 'coffee', ''], ['inicio_turno', 'zap', ''], ['fin_turno', 'zap', '']];
+const KINDS = [['entrada', 'login', 'primary'], ['salida', 'logout', ''], ['salida_comida', 'coffee', ''], ['regreso_comida', 'coffee', '']];
 const STATE = { fuera: 'Fuera de jornada', dentro: 'En jornada', comida: 'En horario de comida' };
 
 function getPosition() {

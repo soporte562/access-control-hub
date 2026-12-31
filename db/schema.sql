@@ -172,7 +172,8 @@ CREATE TABLE IF NOT EXISTS devices (
   ip_address   TEXT,
   status       TEXT NOT NULL DEFAULT 'activo' CHECK (status IN ('activo','inactivo')),
   last_seen_at TEXT,
-  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at   TEXT               -- eliminado por el usuario (se conserva si tiene registros históricos)
 );
 
 -- Credenciales (QR, RFID/NFC). identifier_hash = HMAC del valor leído

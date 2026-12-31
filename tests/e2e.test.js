@@ -497,3 +497,44 @@ test('9. Primer uso desde el navegador (solo si no hay usuarios)', async () => {
   const r = await c.post('/api/setup', { company: 'X', name: 'Y', email: 'z@x.mx', password: 'Segura12345' });
   assert.equal(r.status, 403, 'no se puede crear otro superadmin');
 });
+
+// ------------------------------------------------------------------
+test('10. Eliminar dispositivos', async () => {
+  // Sin registros: se borra por completo
+  const nuevo = await admin.post('/api/devices', { name: 'Lector de prueba', kind: 'lector_qr' });
+  assert.equal(nuevo.status, 200);
+  assert.equal((await admin.del(`/api/devices/${nuevo.data.id}`)).status, 200);
+  assert.ok(!db.one('SELECT 1 FROM devices WHERE id=?', nuevo.data.id), 'sin historial se elimina la fila');
+  // Con registros de asistencia: se oculta, se desactiva y su llave deja de funcionar; el historial se conserva
+  const kiosco = db.one("SELECT id FROM devices WHERE name='Kiosco prueba'");
+  const antes = db.one('SELECT COUNT(*) c FROM attendance_records WHERE device_id=?', kiosco.id).c;
+  assert.ok(antes > 0);
+  assert.equal((await admin.del(`/api/devices/${kiosco.id}`)).status, 200);
+  const lista = (await admin.get('/api/devices')).data.devices;
+  assert.ok(!lista.some((d) => d.id === kiosco.id), 'ya no aparece en la lista');
+  assert.equal((await device(ctx.kioskKey).post('/api/device/punch', { method: 'qr', identifier: ctx.emp1Qr, kind: 'entrada' })).status, 401);
+  assert.equal(db.one('SELECT COUNT(*) c FROM attendance_records WHERE device_id=?', kiosco.id).c, antes, 'los registros se conservan');
+  assert.equal((await admin.del(`/api/devices/${kiosco.id}`)).status, 404);
+  // El portal web es del sistema
+  const web = db.one("SELECT id FROM devices WHERE kind='web'");
+  assert.equal((await admin.del(`/api/devices/${web.id}`)).status, 400);
+  // Un usuario sin permiso no puede borrar
+  const otro = await admin.post('/api/devices', { name: 'Otro', kind: 'kiosco' });
+  assert.equal((await emp.del(`/api/devices/${otro.data.id}`)).status, 403);
+});
+
+test('11. Migración: base anterior sin columna deleted_at', () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const f = path.join(tmp, 'vieja.db');
+  const d = new DatabaseSync(f);
+  d.exec("CREATE TABLE devices (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, zone_id INTEGER, direction TEXT NOT NULL DEFAULT 'ambos', allow_attendance INTEGER NOT NULL DEFAULT 0, key_hash TEXT UNIQUE, key_prefix TEXT, vendor TEXT, model TEXT, ip_address TEXT, status TEXT NOT NULL DEFAULT 'activo', last_seen_at TEXT, created_at TEXT)");
+  d.close();
+  const d2 = new DatabaseSync(f);
+  d2.exec("INSERT INTO devices(name,kind) VALUES ('viejo','kiosco')");
+  db.migrate(d2);
+  const cols = d2.prepare('PRAGMA table_info(devices)').all().map((c) => c.name);
+  assert.ok(cols.includes('deleted_at'), 'se agrega la columna');
+  assert.equal(d2.prepare('SELECT name FROM devices').get().name, 'viejo', 'los datos existentes se conservan');
+  db.migrate(d2); // ejecutarla dos veces no falla
+  d2.close();
+});
