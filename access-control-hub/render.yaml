@@ -1,0 +1,25 @@
+# Configuración automática para Render (New > Blueprint) en el plan GRATUITO.
+# Los datos se guardan en Supabase (también gratuito); Render solo ejecuta el sistema.
+services:
+  - type: web
+    name: access-control-hub
+    runtime: node
+    plan: free
+    buildCommand: echo "Sin dependencias que instalar"
+    startCommand: node --experimental-sqlite --disable-warning=ExperimentalWarning src/server.js
+    healthCheckPath: /api/time
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.1
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: TZ_DEFAULT
+        value: America/Mexico_City
