@@ -56,16 +56,17 @@ function renderLogin(message) {
   $('#root').innerHTML = `
   <div class="login">
     <section class="login-art">
-      <div class="brand" style="padding:0"><div class="brand-mark">${icon('shield')}</div><div><div class="brand-name">ACCESS CONTROL HUB</div><div class="brand-sub">Control de accesos y asistencia</div></div></div>
+      <div class="brand" style="padding:0"><img class="brand-logo" src="/img/flap-logo.png" alt="FLAP Consultores"><div class="brand-name">ACCESS CONTROL HUB · Asistencia y accesos</div></div>
       <div>
-        <h1>Asistencia, accesos y visitantes en un solo lugar.</h1>
+        <div class="tagline">TU TRANQUILIDAD, ES NUESTRA PRIORIDAD</div>
+        <h1 style="margin-top:10px">Asistencia, accesos y visitantes <em>en un solo lugar</em>.</h1>
         <p style="margin:14px 0 26px">Reloj checador con hora del servidor, control de zonas, pases temporales para visitantes y reportes listos para nómina.</p>
         <div class="feat">
           <div>${icon('clock')}Checado por QR, NIP o RFID</div><div>${icon('door')}Zonas y horarios de acceso</div>
           <div>${icon('badge')}Pases QR con vigencia</div><div>${icon('log')}Bitácora inalterable</div>
         </div>
       </div>
-      <div class="subtle" style="color:#6d80a3">Datos protegidos conforme a la LFPDPPP</div>
+      <div class="subtle foot-note">Datos protegidos conforme a la LFPDPPP</div>
     </section>
     <section class="login-form">
       <form id="login" novalidate>
@@ -97,7 +98,7 @@ function renderLogin(message) {
 
 // Primer uso: crear el superadministrador desde el navegador (solo mientras no exista ningún usuario)
 function renderSetup() {
-  $('#root').innerHTML = `<div class="login"><section class="login-art"><div class="brand" style="padding:0"><div class="brand-mark">${icon('shield')}</div><div><div class="brand-name">ACCESS CONTROL HUB</div></div></div><h1>Bienvenido. Configuremos su sistema.</h1><div></div></section>
+  $('#root').innerHTML = `<div class="login"><section class="login-art"><div class="brand" style="padding:0"><img class="brand-logo" src="/img/flap-logo.png" alt="FLAP Consultores"><div class="brand-name">ACCESS CONTROL HUB</div></div><h1>Bienvenido. Configuremos su sistema.</h1><div></div></section>
   <section class="login-form"><form id="su" novalidate>
     <div><h1>Primer uso</h1><p class="muted" style="margin:6px 0 0">Cree la cuenta del superadministrador. Esta pantalla solo aparece una vez.</p></div>
     <div id="su-err"></div>
@@ -118,7 +119,7 @@ function renderSetup() {
 }
 
 function renderChangePassword() {
-  $('#root').innerHTML = `<div class="login"><section class="login-art"><div class="brand" style="padding:0"><div class="brand-mark">${icon('shield')}</div><div><div class="brand-name">ACCESS CONTROL HUB</div></div></div><h1>Proteja su cuenta</h1><div></div></section>
+  $('#root').innerHTML = `<div class="login"><section class="login-art"><div class="brand" style="padding:0"><img class="brand-logo" src="/img/flap-logo.png" alt="FLAP Consultores"><div class="brand-name">ACCESS CONTROL HUB</div></div><h1>Proteja su cuenta</h1><div></div></section>
   <section class="login-form"><form id="cp" novalidate>
     <div><h1>Cambie su contraseña</h1><p class="muted" style="margin:6px 0 0">Por seguridad, debe establecer una contraseña personal antes de continuar.</p></div>
     <div id="cp-err"></div>
@@ -159,8 +160,8 @@ function renderShell() {
   $('#root').innerHTML = `
   <div class="app">
     <aside class="sidebar" aria-label="Menú principal">
-      <div class="brand">${state.company.logo ? `<img src="${esc(state.company.logo)}" alt="" style="width:34px;height:34px;border-radius:9px;object-fit:contain;background:#fff">` : `<div class="brand-mark">${icon('shield')}</div>`}
-        <div><div class="brand-name">ACCESS CONTROL HUB</div><div class="brand-sub" title="${esc(state.company.name)}">${esc(state.company.name)}</div></div></div>
+      <div class="brand"><img class="brand-logo" src="${esc(state.company.logo || '/img/flap-logo.png')}" alt="${esc(state.company.name || 'FLAP Consultores')}">
+        <div class="brand-name">ACCESS CONTROL HUB</div></div>
       <nav class="nav">${nav.join('')}</nav>
       <div class="sidebar-foot">${esc(u.roleLabel)} · v1.0</div>
     </aside>

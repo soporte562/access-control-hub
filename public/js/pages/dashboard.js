@@ -43,7 +43,7 @@ export default async function ({ el, can, onRealtime }) {
       { name: 'Faltas', values: d.weekly.map((w) => w.faltas), color: '--series-2' }] });
     const hrs = d.hours.filter((h, i) => i >= 5 && i <= 23);
     barChart(el.querySelector('#ch-hours'), { title: 'Hora', labels: hrs.map((h) => h.hour), xFmt: (h) => `${h}h`, maxLabels: 10, series: [
-      { name: 'Entradas', values: hrs.map((h) => h.entradas), color: '--series-1' }, { name: 'Salidas', values: hrs.map((h) => h.salidas), color: '--series-3' }] });
+      { name: 'Entradas', values: hrs.map((h) => h.entradas), color: '--series-1' }, { name: 'Salidas', values: hrs.map((h) => h.salidas), color: '--series-2' }] });
     lineChart(el.querySelector('#ch-month'), { title: 'Fecha', labels: d.monthly.map((m) => m.date), xFmt: (x, l) => short(x, l), yFmt: (v) => v + '%', yMax: 100, yMin: Math.max(0, Math.floor(Math.min(...d.monthly.map((m) => m.pct), 100) / 10) * 10 - 10), series: [{ name: 'Asistencia', values: d.monthly.map((m) => m.pct) }] });
     barChart(el.querySelector('#ch-abs'), { title: 'Mes', labels: d.absenteeism.map((a) => a.month), xFmt: (m) => new Date(m + '-15T12:00:00Z').toLocaleDateString('es-MX', { month: 'short', year: '2-digit', timeZone: 'UTC' }), series: [{ name: 'Faltas', values: d.absenteeism.map((a) => a.faltas), color: '--series-2' }] });
     const late = d.departments.slice().sort((a, b) => b.retardos - a.retardos);

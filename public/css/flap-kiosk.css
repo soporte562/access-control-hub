@@ -1,0 +1,36 @@
+/* Kiosco con el estilo FLAP: fondo claro y cálido, logo a color, botones verde azulado */
+body.kiosk {
+  background:
+    radial-gradient(circle at 92% 8%, var(--flap-teal-tint) 0, var(--flap-teal-tint) 16%, transparent 16.2%),
+    radial-gradient(circle at 4% 96%, var(--flap-coral-tint) 0, var(--flap-coral-tint) 20%, transparent 20.2%),
+    var(--flap-warm);
+  color: var(--text);
+  --text: #2E3A3C; --text-2: #5E6B6D; --text-3: #6F7C7E;
+  --surface: #ffffff; --surface-3: #EEF5F4; --border: #E1EAE9; --border-strong: #C9D8D7;
+  --good: #0f8a4b; --bad: #c62a2a; --warn: #a86400;
+}
+body.kiosk .brand { flex-direction: row; align-items: center; gap: 16px; padding: 0; }
+body.kiosk .brand-logo { width: 200px; padding: 0; margin: 0; background: transparent; }
+body.kiosk .brand-name { font-size: 13px; color: var(--text-2); letter-spacing: .04em; }
+.k-clock { color: var(--flap-teal-dark); font-family: var(--font); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.k-date { color: var(--text-2); }
+.k-panel { background: #fff; border: 1px solid var(--border); border-radius: 24px; box-shadow: 0 10px 30px rgba(0, 78, 86, .08); backdrop-filter: none; }
+.k-panel h2 { color: var(--flap-teal-dark); }
+.k-scan { background: var(--surface-3); border: 2px dashed var(--flap-teal); color: var(--text); }
+.k-scan:focus { border-color: var(--flap-teal-dark); }
+.k-btn { background: var(--flap-teal-tint); border: 1px solid #C6E8E5; color: var(--flap-teal-dark); border-radius: 999px; font-weight: 600; }
+.k-btn:hover { background: #D5EFEC; }
+.k-btn.primary, .k-btn.suggested { background: var(--flap-teal-dark); border-color: var(--flap-teal-dark); color: #fff; }
+.k-btn.suggested { box-shadow: 0 0 0 4px rgba(249, 150, 119, .55); }
+.k-pad button { background: var(--surface-3); border: 1px solid var(--border); color: var(--text); }
+.k-pad button:active { background: var(--flap-teal-tint); }
+.k-display { background: var(--surface-3); color: var(--text); }
+.k-person .avatar { background: var(--flap-teal-tint); color: var(--flap-teal-dark); }
+.k-person h2 { color: var(--flap-teal-dark); }
+.k-result.ok .big { background: #E3F4EA; color: #0f8a4b; }
+.k-result.err .big { background: #FDEAEA; color: #c62a2a; }
+.k-result h2 { color: var(--text); }
+.k-foot { color: var(--text-3); }
+.k-progress { background: var(--surface-3); }
+.k-progress span { background: var(--flap-coral); }
+body.kiosk .btn.ghost { color: var(--text-3) !important; }
