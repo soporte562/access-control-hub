@@ -45,6 +45,17 @@ route('PUT', '/api/shifts/:id', { perm: 'schedules.manage' }, (ctx) => {
   return { ok: true };
 });
 
+route('DELETE', '/api/shifts/:id', { perm: 'schedules.manage' }, (ctx) => {
+  const s = db.one('SELECT * FROM shifts WHERE id=?', Number(ctx.params.id)); if (!s) throw H.notFound();
+  const rot = db.all("SELECT id, rotation FROM schedule_assignments WHERE rotation IS NOT NULL").filter((a) => { try { return JSON.parse(a.rotation).map(Number).includes(s.id); } catch { return false; } });
+  if (rot.length) throw H.bad(`Este turno forma parte de ${rot.length} rotación(es). Elimine o cambie esas asignaciones primero (Horarios y turnos › Asignaciones).`);
+  const n = db.one('SELECT COUNT(*) c FROM schedule_assignments WHERE shift_id=?', s.id).c;
+  db.run('DELETE FROM shifts WHERE id=?', s.id); // asignaciones directas se eliminan; departamentos y jornadas especiales quedan sin turno
+  audit.log({ user: ctx.user, action: 'turno.eliminar', entity: 'shifts', entityId: s.id, changes: { name: s.name, asignaciones_eliminadas: n }, ip: ctx.ip });
+  rt.broadcast('schedules');
+  return { ok: true, assignments: n };
+});
+
 // ---------- Asignaciones (individual, por departamento, rotativas) ----------
 route('GET', '/api/schedule-assignments', { perm: ['schedules.view', 'schedules.manage'] }, () => ({
   assignments: db.all(`SELECT a.*, s.name shift, e.first_name || ' ' || e.last_name employee, e.emp_no, d.name department

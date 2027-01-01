@@ -56,6 +56,21 @@ Usará tres servicios gratuitos:
 
 Para el kiosco: en **Configuración › Dispositivos** registre un dispositivo tipo *Kiosco checador*, marque *Autorizado como reloj checador*, copie la llave y péguela la primera vez que abra `/kiosco` en la tableta.
 
+## Avisos por correo (opcional, gratis)
+
+El sistema puede mandar un recordatorio al empleado que no ha checado su entrada y un resumen semanal de asistencia a Dirección. Usa **Brevo**, que permite 300 correos al día gratis y no pide tarjeta.
+
+1. Cree su cuenta en **brevo.com** (botón *Sign up free*).
+2. Registre el correo que enviará los avisos: menú de su cuenta › **Senders, Domains & Dedicated IPs** › **Senders** › **Add a sender**. Brevo le manda un correo para confirmarlo. Use de preferencia un correo de su dominio (por ejemplo `soporte@flapconsultores.com`); los correos de Gmail o Hotmail como remitente suelen llegar a spam.
+3. Genere la clave: menú de su cuenta › **SMTP & API** › pestaña **API Keys** › **Generate a new API key**. Cópiela (empieza con `xkeysib-`). No la comparta con nadie.
+4. En Render › su servicio › **Environment** agregue:
+   - `BREVO_API_KEY` = la clave del paso 3
+   - `MAIL_FROM` = el correo confirmado del paso 2
+   - `MAIL_FROM_NAME` = `FLAP Consultores` (opcional)
+5. Guarde. Cuando Render diga **Live**, entre a **Configuración › Avisos por correo**, active lo que quiera y presione **Enviarme un correo de prueba**.
+
+Los correos salen mientras el sistema está encendido; con el kiosco abierto en horario laboral se mantiene despierto.
+
 ## Cómo se protegen sus datos
 
 - Cada cambio se copia a Supabase en menos de 20 segundos, y al "dormirse" se guarda lo último.

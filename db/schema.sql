@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS employees (
   department_id  INTEGER REFERENCES departments(id) ON DELETE SET NULL,
   position_id    INTEGER REFERENCES positions(id) ON DELETE SET NULL,
   hire_date      TEXT,
+  birth_date     TEXT,                    -- opcional, para felicitaciones de cumpleaños
   contract_type  TEXT,                    -- indeterminado, determinado, obra, capacitacion, prueba, honorarios
   supervisor_id  INTEGER REFERENCES employees(id) ON DELETE SET NULL,
   status         TEXT NOT NULL DEFAULT 'activo' CHECK (status IN ('activo','inactivo','suspendido')),
@@ -142,7 +143,8 @@ CREATE TABLE IF NOT EXISTS zones (
   restricted  INTEGER NOT NULL DEFAULT 0,
   is_perimeter INTEGER NOT NULL DEFAULT 0,      -- su entrada/salida define "dentro de las instalaciones"
   description TEXT,
-  active      INTEGER NOT NULL DEFAULT 1
+  active      INTEGER NOT NULL DEFAULT 1,
+  deleted_at  TEXT
 );
 
 -- Permisos de zona por empleado (o por departamento) con días y franja horaria
@@ -377,4 +379,10 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   bucket     TEXT PRIMARY KEY,
   count      INTEGER NOT NULL,
   reset_at   INTEGER NOT NULL
+);
+
+-- Correos automáticos ya enviados (evita duplicados: un recordatorio por empleado y día, un resumen por semana)
+CREATE TABLE IF NOT EXISTS mail_log (
+  key     TEXT PRIMARY KEY,
+  sent_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );

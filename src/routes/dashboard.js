@@ -104,8 +104,25 @@ function build() {
       SELECT v.created_at, 'visitante', v.full_name, 'registro de visita', v.status, NULL FROM visitors v
     ) ORDER BY ts DESC LIMIT 15`);
 
+  // Cumpleaños y aniversarios laborales de los próximos 30 días
+  const celebrations = [];
+  for (const e of emps) {
+    for (const [kind, src] of [['cumpleanos', e.birth_date], ['aniversario', e.hire_date]]) {
+      if (!src || !T.isDate(src)) continue;
+      const md = src.slice(5);
+      let next = `${today.slice(0, 4)}-${md}`;
+      if (md === '02-29' && !T.isDate(next)) next = `${today.slice(0, 4)}-02-28`;
+      if (next < today) { const y = Number(today.slice(0, 4)) + 1; next = `${y}-${md}`; if (!T.isDate(next)) next = `${y}-02-28`; }
+      const inDays = T.daysBetween(today, next);
+      const years = Number(next.slice(0, 4)) - Number(src.slice(0, 4));
+      if (inDays > 30 || (kind === 'aniversario' && years < 1)) continue;
+      celebrations.push({ kind, date: next, inDays, years, employee_id: e.id, name: `${e.first_name} ${e.last_name}`, department: e.department, photo: e.photo });
+    }
+  }
+  celebrations.sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name, 'es'));
+
   return {
-    date: today,
+    date: today, celebrations,
     cards: {
       total: emps.length, present, absent, late, inside: pres.total, insideEmployees: pres.employees.length, insideVisitors: pres.visitors.length,
       visitorsToday, pendingIncidents: pendingInc, expected, pendingArrival, onLeave,

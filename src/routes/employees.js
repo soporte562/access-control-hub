@@ -21,7 +21,7 @@ function view(e, user, { full = false } = {}) {
   const out = {
     id: e.id, emp_no: e.emp_no, first_name: e.first_name, last_name: e.last_name, name: `${e.first_name} ${e.last_name}`,
     email: e.email, phone: e.phone, department_id: e.department_id, department: e.department, position_id: e.position_id, position: e.position,
-    hire_date: e.hire_date, contract_type: e.contract_type, supervisor_id: e.supervisor_id, supervisor_name: e.supervisor_name,
+    hire_date: e.hire_date, birth_date: e.birth_date, contract_type: e.contract_type, supervisor_id: e.supervisor_id, supervisor_name: e.supervisor_name,
     status: e.status, photo: e.photo, is_demo: !!e.is_demo, has_pin: !!e.pin_hash,
     curp: curp ? (sensitive && full ? curp : sec.maskCurp(curp)) : null,
     vacation_days_year: e.vacation_days_year, termination_date: e.termination_date, termination_reason: e.termination_reason,
@@ -42,11 +42,13 @@ function validate(b, existing = {}) {
     department_id: H.int(b.department_id, { name: 'Departamento', min: 1 }),
     position_id: H.int(b.position_id, { name: 'Puesto', min: 1 }),
     hire_date: H.str(b.hire_date, { name: 'Fecha de contratación', max: 10 }),
+    birth_date: H.str(b.birth_date, { name: 'Fecha de nacimiento', max: 10 }),
     contract_type: H.oneOf(b.contract_type || null, CONTRACTS, { name: 'Tipo de contrato' }),
     supervisor_id: H.int(b.supervisor_id, { name: 'Supervisor', min: 1 }),
     vacation_days_year: H.int(b.vacation_days_year, { name: 'Días de vacaciones', min: 0, max: 60 }),
   };
   if (v.hire_date && !T.isDate(v.hire_date)) throw H.bad('Fecha de contratación no válida');
+  if (v.birth_date && (!T.isDate(v.birth_date) || v.birth_date < '1900-01-01' || v.birth_date > new Date().toISOString().slice(0, 10))) throw H.bad('Fecha de nacimiento no válida');
   if (v.department_id && !db.one('SELECT 1 FROM departments WHERE id=?', v.department_id)) throw H.bad('Departamento inexistente');
   if (v.position_id && !db.one('SELECT 1 FROM positions WHERE id=?', v.position_id)) throw H.bad('Puesto inexistente');
   if (v.supervisor_id && (v.supervisor_id === existing.id || !db.one('SELECT 1 FROM employees WHERE id=?', v.supervisor_id))) throw H.bad('Supervisor no válido');
@@ -131,9 +133,9 @@ route('POST', '/api/employees', { perm: 'employees.manage' }, (ctx) => {
   const result = db.tx(() => {
     if (curp && db.one('SELECT 1 FROM employees WHERE curp_hash=?', sec.blindIndex(curp, 'curp'))) throw new H.HttpError(409, 'Ya existe un empleado con esa CURP');
     if (db.one('SELECT 1 FROM employees WHERE emp_no=?', v.emp_no)) throw new H.HttpError(409, 'El número de empleado ya existe');
-    const r = db.run(`INSERT INTO employees(emp_no,first_name,last_name,curp_enc,curp_hash,email,phone,department_id,position_id,hire_date,contract_type,supervisor_id,vacation_days_year)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.emp_no, v.first_name, v.last_name, curp ? sec.encrypt(curp) : null, curp ? sec.blindIndex(curp, 'curp') : null,
-      v.email, v.phone, v.department_id, v.position_id, v.hire_date, v.contract_type, v.supervisor_id, v.vacation_days_year);
+    const r = db.run(`INSERT INTO employees(emp_no,first_name,last_name,curp_enc,curp_hash,email,phone,department_id,position_id,hire_date,contract_type,supervisor_id,vacation_days_year,birth_date)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.emp_no, v.first_name, v.last_name, curp ? sec.encrypt(curp) : null, curp ? sec.blindIndex(curp, 'curp') : null,
+      v.email, v.phone, v.department_id, v.position_id, v.hire_date, v.contract_type, v.supervisor_id, v.vacation_days_year, v.birth_date);
     const id = Number(r.lastInsertRowid);
     let tempPassword = null;
     if (ctx.body.create_user) {
@@ -155,6 +157,7 @@ route('POST', '/api/employees', { perm: 'employees.manage' }, (ctx) => {
 route('PUT', '/api/employees/:id', { perm: 'employees.manage' }, (ctx) => {
   const e = getEmp(ctx.params.id);
   const { v, curp } = validate(ctx.body, e);
+  if (!('birth_date' in ctx.body)) v.birth_date = e.birth_date ?? null;
   if (v.emp_no !== e.emp_no && db.one('SELECT 1 FROM employees WHERE emp_no=? AND id<>?', v.emp_no, e.id)) throw new H.HttpError(409, 'El número de empleado ya existe');
   const before = { ...e };
   db.tx(() => {
@@ -164,8 +167,8 @@ route('PUT', '/api/employees/:id', { perm: 'employees.manage' }, (ctx) => {
       if (db.one('SELECT 1 FROM employees WHERE curp_hash=? AND id<>?', h, e.id)) throw new H.HttpError(409, 'Ya existe un empleado con esa CURP');
       db.run('UPDATE employees SET curp_enc=?, curp_hash=? WHERE id=?', sec.encrypt(curp), h, e.id);
     }
-    db.run(`UPDATE employees SET emp_no=?, first_name=?, last_name=?, email=?, phone=?, department_id=?, position_id=?, hire_date=?, contract_type=?, supervisor_id=?, vacation_days_year=?, updated_at=? WHERE id=?`,
-      v.emp_no, v.first_name, v.last_name, v.email, v.phone, v.department_id, v.position_id, v.hire_date, v.contract_type, v.supervisor_id, v.vacation_days_year, new Date().toISOString(), e.id);
+    db.run(`UPDATE employees SET emp_no=?, first_name=?, last_name=?, email=?, phone=?, department_id=?, position_id=?, hire_date=?, contract_type=?, supervisor_id=?, vacation_days_year=?, birth_date=?, updated_at=? WHERE id=?`,
+      v.emp_no, v.first_name, v.last_name, v.email, v.phone, v.department_id, v.position_id, v.hire_date, v.contract_type, v.supervisor_id, v.vacation_days_year, v.birth_date, new Date().toISOString(), e.id);
     db.run('UPDATE users SET name=? WHERE employee_id=?', `${v.first_name} ${v.last_name}`, e.id);
     const changes = audit.diff(before, v);
     if (curp) changes.curp = 'modificada';

@@ -117,7 +117,11 @@ export default async function ({ el, can, catalog, onRealtime }) {
       <div class="field full"><label>Días laborables (los demás son de descanso)</label>${daysPicker('d', s.days)}</div>
       <div class="field"><label>Color</label><input class="input" type="color" name="color" value="${esc(s.color || '#257de0')}" style="padding:2px;width:80px"></div>
       <div class="field"><label>Estado</label><label class="check"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> Activo</label></div></form>`,
-    foot: '<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>' });
+    foot: `${isNew ? '' : `<button class="btn danger" id="dels">${icon('trash')}Eliminar</button><span style="flex:1"></span>`}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>` });
+    m.$('#dels')?.addEventListener('click', async () => {
+      if (!(await confirmDialog({ title: 'Eliminar turno', message: `Se eliminará el turno <b>${esc(s.name)}</b>${s.assignments ? ` y sus <b>${s.assignments}</b> asignación(es) vigentes` : ''}. Los empleados afectados quedarán con el horario de su departamento o sin horario. La asistencia ya registrada no se modifica.`, danger: true, confirmText: 'Eliminar' }))) return;
+      try { await del(`/api/shifts/${s.id}`); m.close(); toast('Turno eliminado', 'good'); catalog(true); show('turnos'); } catch (e) { errToast(e); }
+    });
     m.$('#ok').onclick = async () => {
       const f = m.$('#f');
       const data = { name: f.name.value, start_time: f.start_time.value, end_time: f.end_time.value, tolerance_min: f.tolerance_min.value, overtime_after_min: f.overtime_after_min.value, lunch_start: f.lunch_start.value || null, lunch_minutes: f.lunch_minutes.value, days: readDays(f, 'd'), color: f.color.value, active: f.active.checked };

@@ -49,7 +49,7 @@ function retention() {
 }
 
 module.exports = {
-  start() { if (!timer) { timer = setInterval(tick, 5 * 60 * 1000); timer.unref(); } },
-  stop() { clearInterval(timer); timer = null; },
+  start() { if (!timer) { timer = setInterval(tick, 5 * 60 * 1000); timer.unref(); } require('./mailer').start(); },
+  stop() { clearInterval(timer); timer = null; require('./mailer').stop(); },
   tick, retention,
 };

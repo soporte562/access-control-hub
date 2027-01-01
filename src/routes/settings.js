@@ -9,11 +9,13 @@ const perms = require('../lib/permissions');
 const rt = require('../lib/realtime');
 const config = require('../lib/config');
 const { tempPass } = require('./employees');
+const T = require('../lib/time');
 const { route } = H;
 
 const PUBLIC_KEYS = ['company_name', 'company_rfc', 'company_address', 'company_logo', 'timezone', 'default_tolerance_min', 'geofence_enabled', 'geofence_lat', 'geofence_lng',
   'geofence_radius_m', 'web_punch_enabled', 'methods_enabled', 'min_minutes_between_punches', 'retention_visitors_days', 'retention_attendance_years', 'retention_audit_years',
-  'password_min_length', 'max_failed_logins', 'lockout_minutes', 'door_open_ms'];
+  'password_min_length', 'max_failed_logins', 'lockout_minutes', 'door_open_ms',
+  'mail_reminder_enabled', 'mail_reminder_after_min', 'mail_summary_enabled', 'mail_summary_to', 'mail_summary_day', 'mail_summary_hour'];
 
 // ---------- Catálogos ligeros para formularios ----------
 route('GET', '/api/catalog', {}, (ctx) => {
@@ -21,7 +23,7 @@ route('GET', '/api/catalog', {}, (ctx) => {
     departments: db.all('SELECT id, name, code, default_shift_id, active FROM departments ORDER BY name'),
     positions: db.all('SELECT p.id, p.name, p.department_id, d.name department FROM positions p LEFT JOIN departments d ON d.id=p.department_id ORDER BY p.name'),
     shifts: db.all('SELECT id, name, start_time, end_time, days, color, active FROM shifts ORDER BY start_time'),
-    zones: db.all('SELECT id, name, code, kind, restricted, is_perimeter FROM zones WHERE active=1 ORDER BY is_perimeter DESC, name'),
+    zones: db.all('SELECT id, name, code, kind, restricted, is_perimeter FROM zones WHERE active=1 AND deleted_at IS NULL ORDER BY is_perimeter DESC, name'),
     roles: perms.ROLES,
   };
   if (['employees.view', 'access.view', 'visitors.manage', 'incidents.manage', 'schedules.manage', 'attendance.view_all', 'reports.view'].some((p) => perms.can(ctx.user, p))) {
@@ -52,6 +54,19 @@ route('PUT', '/api/settings', { perm: 'settings.manage' }, (ctx) => {
   if ('geofence_radius_m' in b) set('geofence_radius_m', H.int(b.geofence_radius_m, { name: 'Radio', min: 20, max: 10000, required: true }));
   if (b.geofence_enabled && (db.setting('geofence_lat') == null || db.setting('geofence_lng') == null)) throw H.bad('Defina latitud y longitud para activar la geocerca');
   if ('web_punch_enabled' in b) set('web_punch_enabled', !!b.web_punch_enabled);
+  // Avisos por correo
+  if ('mail_reminder_enabled' in b) set('mail_reminder_enabled', !!b.mail_reminder_enabled);
+  if ('mail_reminder_after_min' in b) set('mail_reminder_after_min', H.int(b.mail_reminder_after_min, { name: 'Minutos para el recordatorio', min: 0, max: 600, required: true }));
+  if ('mail_summary_enabled' in b) set('mail_summary_enabled', !!b.mail_summary_enabled);
+  if ('mail_summary_to' in b) {
+    const list = String(b.mail_summary_to || '').split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+    for (const m of list) if (!H.EMAIL.test(m)) throw H.bad(`Correo no válido: ${m}`);
+    if (list.length > 20) throw H.bad('Máximo 20 destinatarios');
+    set('mail_summary_to', list.join(', '));
+  }
+  if ('mail_summary_day' in b) set('mail_summary_day', H.int(b.mail_summary_day, { name: 'Día del resumen', min: 1, max: 7, required: true }));
+  if ('mail_summary_hour' in b) { if (!T.isHM(b.mail_summary_hour)) throw H.bad('Hora del resumen no válida'); set('mail_summary_hour', b.mail_summary_hour); }
+  if (b.mail_summary_enabled && !String(db.setting('mail_summary_to', '')).trim()) throw H.bad('Escriba al menos un correo para el resumen semanal');
   if ('methods_enabled' in b) {
     const m = {}; for (const k of ['qr', 'nip', 'rfid', 'web', 'biometrico']) m[k] = !!b.methods_enabled?.[k];
     set('methods_enabled', m);
@@ -91,6 +106,18 @@ route('PUT', '/api/departments/:id', { perm: ['settings.manage', 'employees.mana
   db.run('UPDATE departments SET name=?, code=?, default_shift_id=?, active=? WHERE id=?', v.name, v.code, v.default_shift_id, v.active, d.id);
   audit.log({ user: ctx.user, action: 'departamento.editar', entity: 'departments', entityId: d.id, changes: audit.diff(d, v), ip: ctx.ip });
   return { ok: true };
+});
+route('DELETE', '/api/departments/:id', { perm: ['settings.manage', 'employees.manage'] }, (ctx) => {
+  const d = db.one('SELECT * FROM departments WHERE id=?', Number(ctx.params.id)); if (!d) throw H.notFound();
+  const n = db.one('SELECT COUNT(*) c FROM employees WHERE department_id=?', d.id).c;
+  // Los empleados quedan "sin departamento"; sus puestos, asignaciones de horario y permisos de zona del departamento se eliminan o se desvinculan
+  db.tx(() => {
+    db.run('UPDATE positions SET department_id=NULL WHERE department_id=?', d.id);
+    db.run('DELETE FROM departments WHERE id=?', d.id);
+  });
+  audit.log({ user: ctx.user, action: 'departamento.eliminar', entity: 'departments', entityId: d.id, changes: { name: d.name, empleados_sin_departamento: n }, ip: ctx.ip });
+  rt.broadcast('employees');
+  return { ok: true, employees: n };
 });
 route('POST', '/api/positions', { perm: ['settings.manage', 'employees.manage'] }, (ctx) => {
   const name = H.str(ctx.body.name, { name: 'Nombre', required: true, max: 80 });
@@ -233,6 +260,28 @@ route('DELETE', '/api/devices/:id', { perm: 'devices.manage' }, (ctx) => {
   } else db.run('DELETE FROM devices WHERE id=?', d.id);
   audit.log({ user: ctx.user, action: 'dispositivo.eliminar', entity: 'devices', entityId: d.id, changes: { name: d.name, kind: d.kind, historial: used }, ip: ctx.ip });
   return { ok: true };
+});
+
+// ---------- Avisos por correo ----------
+route('GET', '/api/mail/status', { perm: 'settings.view' }, () => require('../lib/mailer').status());
+route('POST', '/api/mail/test', { perm: 'settings.manage' }, async (ctx) => {
+  const mailer = require('../lib/mailer');
+  const to = H.str(ctx.body.to || ctx.user.email, { name: 'Correo', required: true, max: 160, pattern: H.EMAIL });
+  try {
+    await mailer.send({ to, subject: 'Prueba de correo · Reloj checador', html: mailer.layout('Correo de prueba', '<p>Si recibe este mensaje, los avisos por correo del reloj checador están funcionando.</p>') });
+  } catch (e) { throw H.bad(e.message); }
+  audit.log({ user: ctx.user, action: 'correo.prueba', changes: { to }, ip: ctx.ip });
+  return { ok: true };
+});
+route('POST', '/api/mail/summary-now', { perm: 'settings.manage' }, async (ctx) => {
+  const mailer = require('../lib/mailer');
+  const to = String(db.setting('mail_summary_to', '') || '').split(/[,;\s]+/).filter((m) => H.EMAIL.test(m));
+  if (!to.length) throw H.bad('Primero guarde al menos un correo para el resumen');
+  const end = require('../lib/attendance').today();
+  try { await mailer.send({ to, subject: `Resumen de asistencia (últimos 7 días) · ${db.setting('company_name', '')}`, html: mailer.summaryHtml(mailer.weekSummary(end)) }); }
+  catch (e) { throw H.bad(e.message); }
+  audit.log({ user: ctx.user, action: 'correo.resumen_manual', changes: { to }, ip: ctx.ip });
+  return { ok: true, to: to.length };
 });
 
 // ---------- Respaldos ----------

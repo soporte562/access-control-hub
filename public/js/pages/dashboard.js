@@ -23,6 +23,10 @@ export default async function ({ el, can, onRealtime }) {
         ${stat('Incidencias pendientes', c.pendingIncidents, 'alert', c.pendingIncidents ? 'warn' : '', 'Por revisar', can('incidents.view_all') ? '#/incidencias' : '')}
         ${stat('Asistencia del día', c.attendancePct == null ? '—' : c.attendancePct + '%', 'activity', c.attendancePct >= 90 ? 'good' : c.attendancePct >= 75 ? '' : 'bad', `<div class="meter" style="margin-top:6px;width:120px"><span style="width:${c.attendancePct || 0}%"></span></div>`)}
       </div>
+      ${d.celebrations?.length ? `<div class="card celebrations" style="margin-bottom:16px"><div class="card-head"><div><h2>Cumpleaños y aniversarios</h2><p>Próximos 30 días</p></div></div>
+        <div class="card-body"><div class="celebrate-list">${d.celebrations.slice(0, 12).map((c) => `<a class="celebrate ${c.inDays === 0 ? 'today' : ''}" href="#/empleados/${c.employee_id}">
+          <span class="ce-ico ${c.kind}">${c.kind === 'cumpleanos' ? '🎂' : '🎉'}</span>
+          <span><b>${esc(c.name)}</b><span class="subtle">${c.kind === 'cumpleanos' ? 'Cumpleaños' : `${c.years} ${c.years === 1 ? 'año' : 'años'} en la empresa`} · ${c.inDays === 0 ? '<b class="hoy">¡Hoy!</b>' : c.inDays === 1 ? 'Mañana' : esc(new Date(c.date + 'T12:00:00Z').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</span></span></a>`).join('')}</div></div></div>` : ''}
       <div class="grid g-main" style="margin-bottom:16px">
         <div class="card"><div class="card-head"><div><h2>Asistencia semanal</h2><p>Personas con registro, retardos y faltas por día</p></div></div><div class="card-body"><div id="ch-week"></div></div></div>
         <div class="card"><div class="card-head"><div><h2>Entradas y salidas por hora</h2><p>Hoy</p></div></div><div class="card-body"><div id="ch-hours"></div></div></div>

@@ -9,7 +9,10 @@ let db;
 // Migraciones para bases creadas con versiones anteriores
 function migrate(d) {
   const cols = (t) => d.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
-  if (!cols('devices').includes('deleted_at')) d.exec('ALTER TABLE devices ADD COLUMN deleted_at TEXT');
+  const add = (table, col, type) => { const c = cols(table); if (c.length && !c.includes(col)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`); };
+  add('devices', 'deleted_at', 'TEXT');
+  add('zones', 'deleted_at', 'TEXT');
+  add('employees', 'birth_date', 'TEXT');
 }
 
 function open(file = config.dbPath) {

@@ -57,7 +57,7 @@ route('POST', '/api/access/check', { perm: ['access.view', 'credentials.view'] }
 // ---------- Zonas ----------
 route('GET', '/api/zones', { perm: ['access.view', 'access.manage', 'visitors.view', 'employees.view'] }, () => ({
   zones: db.all(`SELECT z.*, (SELECT COUNT(*) FROM zone_permissions p WHERE p.zone_id=z.id) permissions,
-    (SELECT COUNT(*) FROM devices d WHERE d.zone_id=z.id AND d.deleted_at IS NULL) devices FROM zones z ORDER BY z.is_perimeter DESC, z.name`),
+    (SELECT COUNT(*) FROM devices d WHERE d.zone_id=z.id AND d.deleted_at IS NULL) devices FROM zones z WHERE z.deleted_at IS NULL ORDER BY z.is_perimeter DESC, z.name`),
 }));
 function zoneBody(b) {
   return {
@@ -80,6 +80,24 @@ route('PUT', '/api/zones/:id', { perm: 'access.manage' }, (ctx) => {
   const z = zoneBody(ctx.body);
   db.run('UPDATE zones SET name=?, code=?, kind=?, restricted=?, is_perimeter=?, description=?, active=? WHERE id=?', z.name, z.code, z.kind, z.restricted, z.is_perimeter, z.description, z.active, before.id);
   audit.log({ user: ctx.user, action: 'zona.editar', entity: 'zones', entityId: before.id, changes: audit.diff(before, z), ip: ctx.ip });
+  return { ok: true };
+});
+
+route('DELETE', '/api/zones/:id', { perm: 'access.manage' }, (ctx) => {
+  const z = db.one('SELECT * FROM zones WHERE id=? AND deleted_at IS NULL', Number(ctx.params.id)); if (!z) throw H.notFound();
+  if (z.is_perimeter && !db.one('SELECT 1 FROM zones WHERE is_perimeter=1 AND active=1 AND deleted_at IS NULL AND id<>?', z.id)) {
+    throw H.bad('Es la única zona de acceso principal (perímetro). Marque otra zona como perímetro antes de eliminarla.');
+  }
+  const used = db.one('SELECT COUNT(*) c FROM access_events WHERE zone_id=?', z.id).c;
+  db.tx(() => {
+    db.run('UPDATE devices SET zone_id=NULL WHERE zone_id=?', z.id);
+    db.run('DELETE FROM zone_permissions WHERE zone_id=?', z.id);
+    if (used) {
+      // Tiene accesos registrados (inmutables): se oculta y libera su nombre y código para poder reutilizarlos
+      db.run("UPDATE zones SET active=0, is_perimeter=0, deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), name=name || ' (eliminada ' || id || ')', code=code || '-X' || id WHERE id=?", z.id);
+    } else db.run('DELETE FROM zones WHERE id=?', z.id);
+  });
+  audit.log({ user: ctx.user, action: 'zona.eliminar', entity: 'zones', entityId: z.id, changes: { name: z.name, code: z.code, historial: used }, ip: ctx.ip });
   return { ok: true };
 });
 

@@ -6,7 +6,7 @@ export default async function ({ el, can, canAny, catalog, user }) {
   const tabs = [
     ['empresa', 'Empresa', can('settings.view')], ['asistencia', 'Reglas de asistencia', can('settings.view')], ['estructura', 'Departamentos y puestos', can('settings.view')],
     ['usuarios', 'Usuarios', can('users.manage')], ['roles', 'Roles y permisos', can('settings.view') || can('roles.manage')], ['dispositivos', 'Dispositivos', canAny('devices.manage', 'settings.view')],
-    ['seguridad', 'Seguridad y datos', can('settings.view')], ['respaldos', 'Respaldos', can('backups.manage')],
+    ['correos', 'Avisos por correo', can('settings.view')], ['seguridad', 'Seguridad y datos', can('settings.view')], ['respaldos', 'Respaldos', can('backups.manage')],
   ].filter((t) => t[2]);
   let tab = tabs[0][0];
   const ro = !can('settings.manage');
@@ -74,8 +74,12 @@ export default async function ({ el, can, canAny, catalog, user }) {
       const depForm = (d) => {
         const isNew = !d; d = d || {};
         const m = modal({ title: isNew ? 'Nuevo departamento' : `Editar · ${d.name}`, body: `<form id="f" class="form-grid"><div class="field"><label>Nombre</label><input class="input" name="name" value="${esc(d.name || '')}"></div><div class="field"><label>Clave</label><input class="input" name="code" value="${esc(d.code || '')}"></div>
-          <div class="field full"><label>Turno predeterminado</label><select class="input" name="default_shift_id">${options(cat.shifts, d.default_shift_id, { empty: '— Ninguno —' })}</select><span class="help">Aplica a los empleados del departamento sin asignación individual.</span></div></form>`, foot: '<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>' });
+          <div class="field full"><label>Turno predeterminado</label><select class="input" name="default_shift_id">${options(cat.shifts, d.default_shift_id, { empty: '— Ninguno —' })}</select><span class="help">Aplica a los empleados del departamento sin asignación individual.</span></div></form>`, foot: (isNew ? '' : `<button class="btn danger" id="deldep">${icon('trash')}Eliminar</button><span style="flex:1"></span>`) + '<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>' });
         m.$('#ok').onclick = async () => { const f = Object.fromEntries(new FormData(m.$('#f'))); try { await (isNew ? post('/api/departments', f) : put(`/api/departments/${d.id}`, f)); m.close(); toast('Departamento guardado', 'good'); views.estructura(); } catch (e) { errToast(e); } };
+        m.$('#deldep')?.addEventListener('click', async () => {
+          if (!(await confirmDialog({ title: 'Eliminar departamento', message: `Se eliminará <b>${esc(d.name)}</b>.${d.employees ? ` Sus <b>${d.employees}</b> empleado(s) quedarán sin departamento (no se borran).` : ''} Los puestos de este departamento pasan a "General" y sus asignaciones de horario por departamento se eliminan.`, danger: true, confirmText: 'Eliminar' }))) return;
+          try { await api(`/api/departments/${d.id}`, { method: 'DELETE' }); m.close(); toast('Departamento eliminado', 'good'); catalog(true); views.estructura(); } catch (e) { errToast(e); }
+        });
       };
       body.querySelector('#nd')?.addEventListener('click', () => depForm(null));
       body.querySelector('#np')?.addEventListener('click', () => {
@@ -186,6 +190,38 @@ export default async function ({ el, can, canAny, catalog, user }) {
         });
       };
       body.querySelector('#nd')?.addEventListener('click', () => devForm(null));
+    },
+    async correos() {
+      const [{ settings: s }, st] = await Promise.all([api('/api/settings'), api('/api/mail/status')]);
+      const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+      body.innerHTML = `
+        ${st.enabled
+          ? `<div class="alert good" style="margin-bottom:16px">${icon('check')}<span>Envío de correos activo. Remitente: <b>${esc(st.from)}</b>${st.lastOk ? ` · Último envío: ${fmtDateTime(st.lastOk)}` : ''}${st.lastError ? `<br>Último error: ${esc(st.lastError)}` : ''}</span></div>`
+          : `<div class="alert warn" style="margin-bottom:16px">${icon('alert')}<div><b>Falta conectar el servicio de correo.</b> Cree una cuenta gratuita en <b>brevo.com</b> (300 correos al día), verifique su correo remitente y agregue en Render › Environment las variables <span class="mono">BREVO_API_KEY</span> y <span class="mono">MAIL_FROM</span>. Puede dejar listas las opciones de abajo desde ahora.</div></div>`}
+        <div class="grid g-2"><div class="card"><div class="card-head"><div><h2>Recordatorio al empleado</h2><p>Si no ha registrado su entrada</p></div></div><div class="card-body"><form id="r" class="form-grid">
+          <div class="field full"><label class="check"><input type="checkbox" name="mail_reminder_enabled" ${s.mail_reminder_enabled ? 'checked' : ''} ${dis}> Enviar un correo al empleado que no haya checado su entrada</label></div>
+          <div class="field"><label>Minutos después de su tolerancia</label><input class="input" type="number" min="0" max="600" name="mail_reminder_after_min" value="${s.mail_reminder_after_min ?? 30}" ${dis}><span class="help">Ejemplo: turno 9:00, tolerancia 10 y 30 aquí → el correo sale a las 9:40.</span></div>
+          <div class="alert info full">${icon('info')}<span>Se envía una sola vez al día y solo a quien tiene correo en su expediente. No se envía en días de descanso, festivos, vacaciones o permisos.</span></div>
+        </form></div></div>
+        <div class="card"><div class="card-head"><div><h2>Resumen semanal</h2><p>Asistencia de la semana para Dirección</p></div></div><div class="card-body"><form id="w" class="form-grid">
+          <div class="field full"><label class="check"><input type="checkbox" name="mail_summary_enabled" ${s.mail_summary_enabled ? 'checked' : ''} ${dis}> Enviar el resumen de la semana anterior</label></div>
+          <div class="field full"><label>Enviar a (correos separados por coma)</label><input class="input" name="mail_summary_to" value="${esc(s.mail_summary_to || '')}" placeholder="direccion@flapconsultores.com" ${dis}></div>
+          <div class="field"><label>Día</label><select class="input" name="mail_summary_day" ${dis}>${days.map((d, i) => `<option value="${i + 1}" ${Number(s.mail_summary_day || 1) === i + 1 ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+          <div class="field"><label>Hora</label><input class="input" type="time" name="mail_summary_hour" value="${esc(s.mail_summary_hour || '08:00')}" ${dis}></div>
+          <div class="alert info full">${icon('info')}<span>Incluye por empleado: días trabajados, retardos, faltas y horas.</span></div>
+        </form></div></div></div>
+        <div class="alert info" style="margin-top:16px">${icon('clock')}<span>Los correos salen mientras el sistema está encendido. Con el plan gratuito de Render se duerme tras 15 minutos sin uso; si el kiosco permanece abierto en la entrada, se mantiene despierto en horario laboral. Si se pasa la hora del resumen, se envía en cuanto el sistema despierte.</span></div>
+        ${ro ? '' : `<div class="row" style="margin-top:16px;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="test" ${st.enabled ? '' : 'disabled'}>${icon('send')}Enviarme un correo de prueba</button>
+          <button class="btn" id="now" ${st.enabled ? '' : 'disabled'}>${icon('mail')}Enviar resumen ahora</button>
+          <button class="btn primary" id="save">Guardar</button></div>`}`;
+      body.querySelector('#save')?.addEventListener('click', (ev) => {
+        const r = body.querySelector('#r'), w = body.querySelector('#w');
+        saveSettings(ev.currentTarget, { mail_reminder_enabled: r.mail_reminder_enabled.checked, mail_reminder_after_min: r.mail_reminder_after_min.value,
+          mail_summary_to: w.mail_summary_to.value, mail_summary_day: w.mail_summary_day.value, mail_summary_hour: w.mail_summary_hour.value, mail_summary_enabled: w.mail_summary_enabled.checked });
+      });
+      body.querySelector('#test')?.addEventListener('click', async (ev) => { try { await busy(ev.currentTarget, () => post('/api/mail/test', {})); toast(`Correo de prueba enviado a ${user.email}`, 'good'); } catch (e) { errToast(e); } });
+      body.querySelector('#now')?.addEventListener('click', async (ev) => { try { const r = await busy(ev.currentTarget, () => post('/api/mail/summary-now', {})); toast(`Resumen enviado a ${r.to} destinatario(s)`, 'good'); } catch (e) { errToast(e); } });
     },
     async seguridad() {
       const { settings: s } = await api('/api/settings');

@@ -134,7 +134,11 @@ export default async function ({ el, can, canAny, catalog, onRealtime }) {
       <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="restricted" ${x.restricted ? 'checked' : ''}> Restringida (requiere permiso)</label><label class="check"><input type="checkbox" name="is_perimeter" ${x.is_perimeter ? 'checked' : ''}> Perímetro (define quién está dentro)</label></div>
       <div class="field full"><label>Descripción</label><input class="input" name="description" value="${esc(x.description || '')}"></div>
       <div class="field"><label class="check"><input type="checkbox" name="active" ${x.active !== 0 ? 'checked' : ''}> Activa</label></div></form>`,
-    foot: '<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>' });
+    foot: `${isNew ? '' : `<button class="btn danger" id="delz">${icon('trash')}Eliminar</button><span style="flex:1"></span>`}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Guardar</button>` });
+    m.$('#delz')?.addEventListener('click', async () => {
+      if (!(await confirmDialog({ title: 'Eliminar zona', message: `Se eliminará la zona <b>${esc(x.name)}</b> con sus permisos de acceso. Los dispositivos de esta zona quedarán sin zona. Los accesos ya registrados se conservan en el historial.`, danger: true, confirmText: 'Eliminar' }))) return;
+      try { await del(`/api/zones/${x.id}`); m.close(); toast('Zona eliminada', 'good'); catalog(true); show('zonas'); } catch (e) { errToast(e); }
+    });
     m.$('#ok').onclick = async () => {
       const f = m.$('#f'); const d = { name: f.name.value, code: f.code.value, kind: f.kind.value, restricted: f.restricted.checked, is_perimeter: f.is_perimeter.checked, description: f.description.value, active: f.active.checked };
       try { await (isNew ? post('/api/zones', d) : put(`/api/zones/${x.id}`, d)); m.close(); toast('Zona guardada', 'good'); catalog(true); show('zonas'); } catch (e) { errToast(e); }

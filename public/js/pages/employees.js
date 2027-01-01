@@ -68,6 +68,7 @@ function employeeForm(cat, e, onSaved) {
       <div class="field"><label>Departamento</label><select class="input" name="department_id">${options(cat.departments, e.department_id, { empty: '— Seleccione —' })}</select></div>
       <div class="field"><label>Puesto</label><select class="input" name="position_id">${options(cat.positions, e.position_id, { empty: '— Seleccione —', text: (p) => p.department ? `${p.name} (${p.department})` : p.name })}</select></div>
       <div class="field"><label>Fecha de contratación</label><input class="input" type="date" name="hire_date" value="${esc(e.hire_date || '')}"></div>
+      <div class="field"><label>Fecha de nacimiento</label><input class="input" type="date" name="birth_date" value="${esc(e.birth_date || '')}"><span class="help">Opcional. Solo para felicitarle en su cumpleaños.</span></div>
       <div class="field"><label>Tipo de contrato</label><select class="input" name="contract_type"><option value="">— Seleccione —</option>${CONTRACTS.map((c) => `<option value="${c}" ${e.contract_type === c ? 'selected' : ''}>${label(c)}</option>`).join('')}</select></div>
       <div class="field"><label>Supervisor</label><select class="input" name="supervisor_id">${options((cat.employees || []).filter((x) => x.id !== e.id && x.status !== 'inactivo'), e.supervisor_id, { empty: '— Ninguno —' })}</select></div>
       <div class="field"><label>Días de vacaciones por año</label><input class="input" type="number" min="0" max="60" name="vacation_days_year" value="${e.vacation_days_year ?? ''}" placeholder="Automático (LFT)"><span class="help">Vacío = según antigüedad (art. 76 LFT).</span></div>
@@ -148,7 +149,7 @@ async function detail({ el, can, catalog, setTitle, onRealtime }, id) {
           <dt>Nombre completo</dt><dd>${esc(e.name)}</dd><dt>Número de empleado</dt><dd class="mono">${esc(e.emp_no)}</dd>
           <dt>CURP</dt><dd class="mono">${esc(e.curp || '—')}</dd><dt>Correo</dt><dd>${esc(e.email || '—')}</dd><dt>Teléfono</dt><dd>${esc(e.phone || '—')}</dd>
           <dt>Departamento</dt><dd>${esc(e.department || '—')}</dd><dt>Puesto</dt><dd>${esc(e.position || '—')}</dd>
-          <dt>Fecha de contratación</dt><dd>${fmtDate(e.hire_date)}</dd><dt>Tipo de contrato</dt><dd>${esc(label(e.contract_type))}</dd>
+          <dt>Fecha de contratación</dt><dd>${fmtDate(e.hire_date)}</dd>${e.birth_date ? `<dt>Cumpleaños</dt><dd>${esc(new Date(e.birth_date + 'T12:00:00Z').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' }))}</dd>` : ''}<dt>Tipo de contrato</dt><dd>${esc(label(e.contract_type))}</dd>
           <dt>Supervisor</dt><dd>${e.supervisor_id ? `<a href="#/empleados/${e.supervisor_id}">${esc(e.supervisor_name)}</a>` : '—'}</dd>
           <dt>Estado</dt><dd>${badge(e.status)}</dd>
         </dl></div></div>

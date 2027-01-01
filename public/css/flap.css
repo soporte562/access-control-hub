@@ -73,3 +73,16 @@ h2, h3 { font-weight: 600; }
 .login-art .feat svg { color: var(--flap-teal-dark); }
 .login-art .brand-logo { width: 230px; margin: 0; padding: 0; background: transparent; }
 .login-art .foot-note { color: var(--text-3); }
+
+/* Cumpleaños y aniversarios */
+.celebrate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.celebrate { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.celebrate:hover { background: var(--flap-teal-tint); text-decoration: none; }
+:root[data-theme="dark"] .celebrate:hover { background: #123A3D; }
+.celebrate > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.celebrate b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.celebrate.today { background: var(--flap-coral-tint); border-color: #F7C9B8; }
+:root[data-theme="dark"] .celebrate.today { background: #3a2620; border-color: #6b3f31; }
+.celebrate .hoy { color: var(--flap-coral-text); }
+:root[data-theme="dark"] .celebrate .hoy { color: var(--flap-coral); }
+.ce-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; flex: none; background: #fff; border: 1px solid var(--border); }
